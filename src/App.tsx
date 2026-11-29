@@ -1123,7 +1123,7 @@ export default function App() {
     () =>
       overlays
         .filter((o) => o.pageId === activePage?.id)
-        .sort((a, b) => a.zIndex - b.zIndex),
+        .sort((a, b) => (a.type === 'box' ? 0 : 1) - (b.type === 'box' ? 0 : 1) || a.zIndex - b.zIndex),
     [overlays, activePage]
   );
 
@@ -1176,9 +1176,21 @@ export default function App() {
   }, []);
 
   // ---- Overlay Mutation Helpers ----
-  const getNextZIndex = useCallback(() => {
-    return overlays.reduce((max, o) => Math.max(max, o.zIndex), 10) + 1;
-  }, [overlays]);
+  const getNextZIndex = useCallback(
+    (kind: 'box' | 'foreground' = 'foreground') => {
+      if (kind === 'box') {
+        const maxBox = overlays
+          .filter((o) => o.type === 'box')
+          .reduce((max, o) => Math.max(max, o.zIndex), 10);
+        return Math.min(49, maxBox + 1);
+      }
+      const maxFg = overlays
+        .filter((o) => o.type !== 'box')
+        .reduce((max, o) => Math.max(max, o.zIndex), 50);
+      return maxFg + 1;
+    },
+    [overlays]
+  );
 
   const updateSelectedOverlay = useCallback(
     (patch: Partial<PdfOverlay>) => {
@@ -1417,7 +1429,7 @@ export default function App() {
         const { width: pdfW, height: pdfH } = copiedPage.getSize();
         const pageOverlays = overlays
           .filter((o) => o.pageId === pageMeta.id)
-          .sort((a, b) => a.zIndex - b.zIndex);
+          .sort((a, b) => (a.type === 'box' ? 0 : 1) - (b.type === 'box' ? 0 : 1) || a.zIndex - b.zIndex);
 
         for (const ov of pageOverlays) {
           const x = (ov.x / 100) * pdfW;
@@ -1721,7 +1733,7 @@ export default function App() {
         y: Math.max(1, Math.min(100 - height, coords.yPct - height / 2)),
         width,
         height,
-        zIndex: getNextZIndex(),
+        zIndex: getNextZIndex('box'),
         fillColor: activeTool === 'whiteout' ? '#ffffff' : '#000000',
         locked: false,
       };
@@ -2811,7 +2823,7 @@ export default function App() {
                 const isActive = page.id === activePage?.id;
                 const pageOverlays = overlays
                   .filter((o) => o.pageId === page.id)
-                  .sort((a, b) => a.zIndex - b.zIndex);
+                  .sort((a, b) => (a.type === 'box' ? 0 : 1) - (b.type === 'box' ? 0 : 1) || a.zIndex - b.zIndex);
                 const thumbScale = 132 / A4_WIDTH;
 
                 return (
