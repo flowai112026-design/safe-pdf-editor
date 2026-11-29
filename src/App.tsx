@@ -1066,6 +1066,9 @@ export default function App() {
   const [signatureModalOpen, setSignatureModalOpen] = useState<boolean>(false);
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
   const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
+  const [pageTextItems, setPageTextItems] = useState<
+    Record<number, Array<{ xPct: number; yPct: number; wPct: number; hPct: number; fontFamily: FontFamily; fontSize: number }>>
+  >({});
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false);
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -1360,6 +1363,7 @@ export default function App() {
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
       const pdfDoc = await loadingTask.promise;
       const loadedPages: PdfPage[] = [];
+      const parsedTextMap: Record<number, Array<{ xPct: number; yPct: number; wPct: number; hPct: number; fontFamily: FontFamily; fontSize: number }>> = {};
 
       for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
         const page = await pdfDoc.getPage(pageNum);
@@ -1372,6 +1376,38 @@ export default function App() {
         if (ctx) {
           await page.render({ canvasContext: ctx, viewport: renderViewport, canvas }).promise;
         }
+
+        try {
+          const textContent = await page.getTextContent();
+          const styles = (textContent as any).styles || {};
+          const itemsForPage: Array<{ xPct: number; yPct: number; wPct: number; hPct: number; fontFamily: FontFamily; fontSize: number }> = [];
+          for (const item of textContent.items as any[]) {
+            if (!item.str || !item.str.trim() || !item.transform) continue;
+            const tx = item.transform;
+            const fontHeight = Math.hypot(tx[2], tx[3]) || Math.hypot(tx[0], tx[1]) || 14;
+            const xPdf = tx[4];
+            const yPdfTop = baseViewport.height - tx[5] - fontHeight;
+            const wPdf = item.width || fontHeight * item.str.length * 0.5;
+            const styleObj = styles[item.fontName] || {};
+            const rawFont = `${item.fontName || ''} ${styleObj.fontFamily || ''}`.toLowerCase();
+            let mappedFont: FontFamily = 'Helvetica';
+            if (rawFont.includes('times') || rawFont.includes('serif') || rawFont.includes('georgia') || rawFont.includes('garamond')) {
+              mappedFont = 'Times Roman';
+            } else if (rawFont.includes('courier') || rawFont.includes('mono') || rawFont.includes('consolas')) {
+              mappedFont = 'Courier';
+            }
+            itemsForPage.push({
+              xPct: (xPdf / baseViewport.width) * 100,
+              yPct: (yPdfTop / baseViewport.height) * 100,
+              wPct: Math.max(2, (wPdf / baseViewport.width) * 100),
+              hPct: Math.max(1.5, (fontHeight / baseViewport.height) * 100),
+              fontFamily: mappedFont,
+              fontSize: Math.max(8, Math.min(72, Math.round(fontHeight))),
+            });
+          }
+          parsedTextMap[pageNum] = itemsForPage;
+        } catch {}
+
         loadedPages.push({
           id: `page-${pageNum}-${Date.now()}`,
           pageNumber: pageNum,
@@ -1382,6 +1418,7 @@ export default function App() {
         });
       }
 
+      setPageTextItems(parsedTextMap);
       setPdfBytes(bufferCopy);
       setDocTitle(file.name);
       setHistory({
@@ -1703,6 +1740,30 @@ export default function App() {
     }
 
     if (activeTool === 'text') {
+      let matchedFont: FontFamily = defaultFontFamily;
+      let matchedSize: number = defaultFontSize;
+      if (autoMatchFont && pageTextItems[activePage.pageNumber]?.length) {
+        const items = pageTextItems[activePage.pageNumber];
+        const hit =
+          items.find(
+            (it) =>
+              coords.xPct >= it.xPct - 1.5 &&
+              coords.xPct <= it.xPct + it.wPct + 1.5 &&
+              coords.yPct >= it.yPct - 1.5 &&
+              coords.yPct <= it.yPct + it.hPct + 1.5
+          ) ||
+          items.reduce((best, cur) => {
+            const dCur = Math.hypot(cur.xPct - coords.xPct, cur.yPct - coords.yPct);
+            const dBest = Math.hypot(best.xPct - coords.xPct, best.yPct - coords.yPct);
+            return dCur < dBest ? cur : best;
+          }, items[0]);
+        if (hit) {
+          matchedFont = hit.fontFamily;
+          matchedSize = hit.fontSize;
+          setDefaultFontFamily(hit.fontFamily);
+          setDefaultFontSize(hit.fontSize);
+        }
+      }
       const id = `ov-txt-${Date.now()}`;
       const width = 32;
       const height = 5.5;
@@ -1716,8 +1777,8 @@ export default function App() {
         height,
         zIndex: getNextZIndex(),
         text: 'New Text',
-        fontFamily: defaultFontFamily,
-        fontSize: defaultFontSize,
+        fontFamily: matchedFont,
+        fontSize: matchedSize,
         color: defaultTextColor,
         bold: defaultBold,
         italic: defaultItalic,
