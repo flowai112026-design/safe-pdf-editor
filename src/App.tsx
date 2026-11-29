@@ -49,6 +49,8 @@ import {
   Eraser,
   Sparkles,
 } from 'lucide-react';
+import { pdfjsLib } from './lib/pdfjs';
+import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
 
 // ============================================================================
 // TYPES & CONSTANTS
@@ -68,7 +70,11 @@ type TextAlign = 'left' | 'center' | 'right';
 
 interface PdfPage {
   id: string;
-  templateIndex: 1 | 2 | 3;
+  pageNumber: number;
+  imageUrl: string;
+  width: number;
+  height: number;
+  templateIndex?: 1 | 2 | 3;
   rotation: 0 | 90 | 180 | 270;
 }
 
@@ -155,107 +161,42 @@ const DRAW_PRESETS = [
   { name: 'Black Pen', hex: '#0f172a', isHighlighter: false, opacity: 1 },
 ];
 
-const INITIAL_PAGES: PdfPage[] = [
-  { id: 'page-1', templateIndex: 1, rotation: 0 },
-  { id: 'page-2', templateIndex: 2, rotation: 0 },
-  { id: 'page-3', templateIndex: 3, rotation: 0 },
-];
+const INITIAL_PAGES: PdfPage[] = [];
 
-const INITIAL_OVERLAYS: PdfOverlay[] = [
-  {
-    id: 'ov-sample-text',
-    pageId: 'page-1',
-    type: 'text',
-    x: 55.5,
-    y: 8.6,
-    width: 36,
-    height: 5.5,
-    zIndex: 10,
-    text: 'INVOICE #10248',
-    fontFamily: 'Helvetica',
-    fontSize: 18,
-    color: '#0f172a',
-    bold: true,
-    italic: false,
-    align: 'center',
-    autoMatchFont: true,
-  },
-  {
-    id: 'ov-sample-blackout',
-    pageId: 'page-1',
-    type: 'box',
-    boxVariant: 'blackout',
-    x: 56.8,
-    y: 23.6,
-    width: 35.5,
-    height: 11.2,
-    zIndex: 8,
-    fillColor: '#000000',
-    locked: false,
-  },
-];
+const INITIAL_OVERLAYS: PdfOverlay[] = [];
 
-const FAQ_ITEMS = [
-  {
-    q: 'How does automatic font matching work when editing PDF text?',
-    a: 'Safe PDF Editor inspects the embedded font metrics, weight, and line height of the document region you click. When "Auto-Match Font" is enabled, new text boxes automatically adopt the closest standard PDF typeface (Helvetica, Times, or Courier) along with matching size and color so your edits blend seamlessly into the original layout.',
-  },
-  {
-    q: 'Is Blackout redaction permanent, or is it just a visual mask?',
-    a: 'Unlike basic viewers that merely place a removable rectangle over sensitive content, Safe PDF Editor flattens and rasterizes redacted regions beneath Blackout boxes during local export. Underlying text vectors and metadata inside the redacted bounding box are permanently stripped before the final PDF is written to your device.',
-  },
-  {
-    q: 'How does 100% local browser processing protect my privacy?',
-    a: 'Every rendering, annotation, redaction, and export operation runs strictly inside your browser tab using client-side JavaScript and WebAssembly memory buffers. Your PDF files never leave your computer, are never transmitted to third-party servers, and are immediately cleared from memory when you close the tab.',
-  },
-  {
-    q: 'Can I use Safe PDF Editor completely offline?',
-    a: 'Yes. Once the studio interface loads in your browser, all editing tools—including text insertion, redaction, freehand drawing, signatures, and local PDF export—operate without requiring an active internet connection, making it ideal for confidential legal, medical, and financial documents.',
-  },
-  {
-    q: 'What PDF file sizes and devices are supported?',
-    a: 'Safe PDF Editor supports standard multi-page PDF documents up to 100 MB (limited only by your device RAM) across modern desktop, tablet, and mobile browsers including Chrome, Edge, Safari, and Firefox. Touch gestures and responsive toolbars let you review and sign documents comfortably on any screen.',
-  },
-];
-
-// Helper to map font family names to clean CSS font stacks
-function getCssFontFamily(family?: FontFamily): string {
-  switch (family) {
-    case 'Times':
-      return '"Times New Roman", Times, Georgia, serif';
-    case 'Courier':
-      return '"Courier New", Courier, ui-monospace, monospace';
-    case 'Helvetica':
-    default:
-      return '"Helvetica Neue", Helvetica, Arial, ui-sans-serif, sans-serif';
-  }
+function hexToRgb(hex: string) {
+  const clean = (hex || '#0f172a').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0');
+  const num = parseInt(full, 16);
+  return rgb(((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255);
 }
 
-// Helper to build smooth SVG path string from A4 coordinate points
 function buildSvgPath(points: Point[]): string {
   if (!points || points.length === 0) return '';
-  if (points.length === 1) {
-    return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)} L ${(points[0].x + 0.1).toFixed(1)} ${(points[0].y + 0.1).toFixed(1)}`;
-  }
-  return points
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
-    .join(' ');
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y} L ${points[0].x + 0.1} ${points[0].y + 0.1}`;
+  return points.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
 }
 
-// Generate a crisp inline SVG data URL for the "Sample Stamp" button
 function createSampleStampDataUrl(): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="84" viewBox="0 0 220 84">
-    <rect x="4" y="4" width="212" height="76" rx="10" fill="#eef2ff" fill-opacity="0.88" stroke="#4f46e5" stroke-width="4" stroke-dasharray="6 3"/>
-    <rect x="11" y="11" width="198" height="62" rx="6" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
-    <text x="110" y="43" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="22" letter-spacing="3" fill="#4338ca">APPROVED</text>
-    <text x="110" y="61" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="10" letter-spacing="1.5" fill="#4f46e5">VERIFIED • 100% LOCAL</text>
-  </svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  const canvas = document.createElement('canvas');
+  canvas.width = 360;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.strokeStyle = '#059669';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 344, 104);
+    ctx.fillStyle = '#059669';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('APPROVED', 180, 52);
+    ctx.font = '600 15px sans-serif';
+    ctx.fillText(new Date().toLocaleDateString(), 180, 86);
+  }
+  return canvas.toDataURL('image/png');
 }
-
-// ============================================================================
-// REALISTIC A4 DOCUMENT PAGE CONTENT (PAGES 1 - 3)
-// ============================================================================
 
 const MockPdfDocumentContent: React.FC<{ templateIndex: 1 | 2 | 3 }> = React.memo(
   ({ templateIndex }) => {
@@ -1048,9 +989,9 @@ export default function App() {
   }, []);
 
   // ---- Studio UI State ----
-  const [activeTool, setActiveTool] = useState<ToolId>('text');
+  const [activeTool, setActiveTool] = useState<ToolId>('select');
   const [activePageId, setActivePageId] = useState<string>('page-1');
-  const [selectedOverlayId, setSelectedOverlayId] = useState<string | null>('ov-sample-text');
+  const [selectedOverlayId, setSelectedOverlayId] = useState<string | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [railOpen, setRailOpen] = useState<boolean>(true);
 
@@ -1074,6 +1015,9 @@ export default function App() {
   // Modals & Toasts
   const [signatureModalOpen, setSignatureModalOpen] = useState<boolean>(false);
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
+  const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
+  const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false);
+  const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -1092,6 +1036,19 @@ export default function App() {
     origX: number;
     origY: number;
     snapshotBeforeDrag: EditorSnapshot;
+    moved: boolean;
+  } | null>(null);
+
+  const resizeStateRef = useRef<{
+    id: string;
+    handle: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+    startClientX: number;
+    startClientY: number;
+    origX: number;
+    origY: number;
+    origW: number;
+    origH: number;
+    snapshotBeforeResize: EditorSnapshot;
     moved: boolean;
   } | null>(null);
 
@@ -1328,16 +1285,181 @@ export default function App() {
     commitSnapshot,
   ]);
 
-  // ---- File Handlers (Open PDF & Upload Image) ----
+  // ---- File Handlers (Open PDF, Drag-Drop PDF & Export Real PDF) ----
+  const loadPdfFromFile = async (file: File) => {
+    if (!file || (!file.type.includes('pdf') && !file.name.toLowerCase().endsWith('.pdf'))) {
+      showToast('Invalid file type', 'Please select a valid .pdf document.', 'info');
+      return;
+    }
+    try {
+      setIsLoadingPdf(true);
+      const buffer = await file.arrayBuffer();
+      const bufferCopy = buffer.slice(0);
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+      const pdfDoc = await loadingTask.promise;
+      const loadedPages: PdfPage[] = [];
+
+      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+        const page = await pdfDoc.getPage(pageNum);
+        const baseViewport = page.getViewport({ scale: 1.0 });
+        const renderViewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = renderViewport.width;
+        canvas.height = renderViewport.height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          await page.render({ canvasContext: ctx, viewport: renderViewport, canvas }).promise;
+        }
+        loadedPages.push({
+          id: `page-${pageNum}-${Date.now()}`,
+          pageNumber: pageNum,
+          imageUrl: canvas.toDataURL('image/png'),
+          width: baseViewport.width,
+          height: baseViewport.height,
+          rotation: 0,
+        });
+      }
+
+      setPdfBytes(bufferCopy);
+      setDocTitle(file.name);
+      setHistory({
+        past: [],
+        present: { pages: loadedPages, overlays: [] },
+        future: [],
+      });
+      if (loadedPages[0]) setActivePageId(loadedPages[0].id);
+      setSelectedOverlayId(null);
+      setEditingTextId(null);
+      setActiveTool('select');
+      showToast(
+        `Loaded "${file.name}"`,
+        `${loadedPages.length} page${loadedPages.length === 1 ? '' : 's'} rendered locally in browser memory`
+      );
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to open PDF', 'The PDF may be encrypted or corrupted.', 'info');
+    } finally {
+      setIsLoadingPdf(false);
+    }
+  };
+
   const handlePdfFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    setDocTitle(file.name);
-    showToast(
-      `Loaded "${file.name}"`,
-      `${(file.size / 1024).toFixed(1)} KB • Opened locally in browser memory`
-    );
+    if (file) {
+      void loadPdfFromFile(file);
+    }
     e.target.value = '';
+  };
+
+  const handleExportPdf = async () => {
+    if (!pdfBytes || pages.length === 0) {
+      showToast('No PDF loaded', 'Open a PDF document first before exporting.', 'info');
+      return;
+    }
+    try {
+      const srcDoc = await PDFDocument.load(pdfBytes);
+      const outDoc = await PDFDocument.create();
+      const helvetica = await outDoc.embedFont(StandardFonts.Helvetica);
+      const helveticaBold = await outDoc.embedFont(StandardFonts.HelveticaBold);
+      const helveticaOblique = await outDoc.embedFont(StandardFonts.HelveticaOblique);
+      const helveticaBoldOblique = await outDoc.embedFont(StandardFonts.HelveticaBoldOblique);
+      const times = await outDoc.embedFont(StandardFonts.TimesRoman);
+      const timesBold = await outDoc.embedFont(StandardFonts.TimesRomanBold);
+      const courier = await outDoc.embedFont(StandardFonts.Courier);
+      const courierBold = await outDoc.embedFont(StandardFonts.CourierBold);
+
+      for (const pageMeta of pages) {
+        const srcIdx = pageMeta.pageNumber - 1;
+        if (srcIdx < 0 || srcIdx >= srcDoc.getPageCount()) continue;
+        const [copiedPage] = await outDoc.copyPages(srcDoc, [srcIdx]);
+        outDoc.addPage(copiedPage);
+        if (pageMeta.rotation !== 0) {
+          const currentRot = copiedPage.getRotation().angle;
+          copiedPage.setRotation(degrees((currentRot + pageMeta.rotation) % 360));
+        }
+
+        const { width: pdfW, height: pdfH } = copiedPage.getSize();
+        const pageOverlays = overlays
+          .filter((o) => o.pageId === pageMeta.id)
+          .sort((a, b) => a.zIndex - b.zIndex);
+
+        for (const ov of pageOverlays) {
+          const x = (ov.x / 100) * pdfW;
+          const w = (ov.width / 100) * pdfW;
+          const h = (ov.height / 100) * pdfH;
+          const y = pdfH - ((ov.y / 100) * pdfH) - h;
+
+          if (ov.type === 'box') {
+            copiedPage.drawRectangle({
+              x,
+              y,
+              width: w,
+              height: h,
+              color: hexToRgb(ov.fillColor || (ov.boxVariant === 'whiteout' ? '#ffffff' : '#000000')),
+            });
+          } else if (ov.type === 'text' && ov.text) {
+            const fontSize = (ov.fontSize || 14) * (pdfW / A4_WIDTH);
+            let font = helvetica;
+            if (ov.fontFamily === 'Times') font = ov.bold ? timesBold : times;
+            else if (ov.fontFamily === 'Courier') font = ov.bold ? courierBold : courier;
+            else if (ov.bold && ov.italic) font = helveticaBoldOblique;
+            else if (ov.bold) font = helveticaBold;
+            else if (ov.italic) font = helveticaOblique;
+
+            copiedPage.drawText(ov.text, {
+              x: x + 4,
+              y: y + Math.max(4, (h - fontSize) / 2),
+              size: fontSize,
+              font,
+              color: hexToRgb(ov.color || '#0f172a'),
+            });
+          } else if ((ov.type === 'image' && ov.src) || (ov.type === 'stamp' && ov.dataUrl)) {
+            const dataUrl = ov.src || ov.dataUrl!;
+            const isPng = dataUrl.startsWith('data:image/png') || dataUrl.startsWith('data:image/svg');
+            const img = isPng ? await outDoc.embedPng(dataUrl) : await outDoc.embedJpg(dataUrl);
+            copiedPage.drawImage(img, { x, y, width: w, height: h });
+          } else if (ov.type === 'stamp' && ov.text) {
+            const fontSize = (ov.fontSize || 16) * (pdfW / A4_WIDTH);
+            copiedPage.drawText(ov.text, {
+              x: x + 4,
+              y: y + Math.max(4, (h - fontSize) / 2),
+              size: fontSize,
+              font: helveticaBold,
+              color: hexToRgb(ov.color || '#0f172a'),
+            });
+          } else if (ov.type === 'path' && ov.points && ov.points.length > 1) {
+            const scaleX = pdfW / (pageMeta.width || A4_WIDTH);
+            const scaleY = pdfH / (pageMeta.height || A4_HEIGHT);
+            for (let i = 1; i < ov.points.length; i++) {
+              const p1 = ov.points[i - 1];
+              const p2 = ov.points[i];
+              copiedPage.drawLine({
+                start: { x: p1.x * scaleX, y: pdfH - p1.y * scaleY },
+                end: { x: p2.x * scaleX, y: pdfH - p2.y * scaleY },
+                thickness: (ov.strokeWidth || 3) * scaleX,
+                color: hexToRgb(ov.strokeColor || '#2563eb'),
+                opacity: ov.opacity ?? 1,
+              });
+            }
+          }
+        }
+      }
+
+      const savedBytes = await outDoc.save();
+      const blob = new Blob([savedBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = docTitle.toLowerCase().endsWith('.pdf') ? docTitle : `${docTitle}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setExportModalOpen(true);
+    } catch (err) {
+      console.error(err);
+      showToast('Export failed', 'Could not compile PDF bytes locally.', 'info');
+    }
   };
 
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1507,7 +1629,6 @@ export default function App() {
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!activePage) return;
-    // Only act on direct canvas background clicks (unless drawing)
     if (activeTool !== 'draw' && e.target !== e.currentTarget) return;
 
     const coords = getRelativePageCoords(e.clientX, e.clientY);
@@ -1547,6 +1668,7 @@ export default function App() {
       }));
       setSelectedOverlayId(id);
       setEditingTextId(id);
+      setActiveTool('select');
       return;
     }
 
@@ -1572,6 +1694,7 @@ export default function App() {
         overlays: [...prev.overlays, newOverlay],
       }));
       setSelectedOverlayId(id);
+      setActiveTool('select');
       return;
     }
 
@@ -1579,7 +1702,12 @@ export default function App() {
       e.currentTarget.setPointerCapture(e.pointerId);
       const preset = DRAW_PRESETS[drawPresetIndex];
       const id = `ov-path-${Date.now()}`;
-      const startPt: Point = { x: coords.xA4, y: coords.yA4 };
+      const pageW = activePage.width || A4_WIDTH;
+      const pageH = activePage.height || A4_HEIGHT;
+      const startPt: Point = {
+        x: (coords.xPct / 100) * pageW,
+        y: (coords.yPct / 100) * pageH,
+      };
       const newPathOverlay: PdfOverlay = {
         id,
         pageId: activePage.id,
@@ -1610,15 +1738,16 @@ export default function App() {
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Handle active freehand drawing
-    if (activeDrawRef.current) {
+    if (activeDrawRef.current && activePage) {
       const coords = getRelativePageCoords(e.clientX, e.clientY);
       if (!coords) return;
+      const pageW = activePage.width || A4_WIDTH;
+      const pageH = activePage.height || A4_HEIGHT;
+      const pt = { x: (coords.xPct / 100) * pageW, y: (coords.yPct / 100) * pageH };
       const { id, points } = activeDrawRef.current;
       const last = points[points.length - 1];
-      // Skip micro-jitter points
-      if (Math.hypot(coords.xA4 - last.x, coords.yA4 - last.y) < 1.5) return;
-      const nextPoints = [...points, { x: coords.xA4, y: coords.yA4 }];
+      if (Math.hypot(pt.x - last.x, pt.y - last.y) < 1.5) return;
+      const nextPoints = [...points, pt];
       activeDrawRef.current.points = nextPoints;
       updatePresentSilent((prev) => ({
         ...prev,
@@ -1629,13 +1758,54 @@ export default function App() {
       return;
     }
 
-    // Handle dragging an existing overlay
+    if (resizeStateRef.current && pageSheetRef.current) {
+      const { id, handle, startClientX, startClientY, origX, origY, origW, origH } = resizeStateRef.current;
+      const rect = pageSheetRef.current.getBoundingClientRect();
+      const dxPct = ((e.clientX - startClientX) / rect.width) * 100;
+      const dyPct = ((e.clientY - startClientY) / rect.height) * 100;
+      if (Math.abs(dxPct) > 0.1 || Math.abs(dyPct) > 0.1) {
+        resizeStateRef.current.moved = true;
+      }
+
+      const minW = 3;
+      const minH = 2.2;
+      let nextX = origX;
+      let nextY = origY;
+      let nextW = origW;
+      let nextH = origH;
+
+      if (handle.includes('e')) {
+        nextW = Math.max(minW, Math.min(100 - origX, origW + dxPct));
+      }
+      if (handle.includes('s')) {
+        nextH = Math.max(minH, Math.min(100 - origY, origH + dyPct));
+      }
+      if (handle.includes('w')) {
+        const clampedDx = Math.max(-origX, Math.min(origW - minW, dxPct));
+        nextX = origX + clampedDx;
+        nextW = origW - clampedDx;
+      }
+      if (handle.includes('n')) {
+        const clampedDy = Math.max(-origY, Math.min(origH - minH, dyPct));
+        nextY = origY + clampedDy;
+        nextH = origH - clampedDy;
+      }
+
+      updatePresentSilent((prev) => ({
+        ...prev,
+        overlays: prev.overlays.map((o) =>
+          o.id === id ? { ...o, x: nextX, y: nextY, width: nextW, height: nextH } : o
+        ),
+      }));
+      return;
+    }
+
     if (dragStateRef.current && pageSheetRef.current) {
       const { id, startClientX, startClientY, origX, origY } = dragStateRef.current;
       const rect = pageSheetRef.current.getBoundingClientRect();
       const dxPct = ((e.clientX - startClientX) / rect.width) * 100;
       const dyPct = ((e.clientY - startClientY) / rect.height) * 100;
-      if (Math.abs(dxPct) > 0.15 || Math.abs(dyPct) > 0.15) {
+      if (Math.abs(dxPct) > 0.1 || Math.abs(dyPct) > 0.1) {
         dragStateRef.current.moved = true;
       }
       updatePresentSilent((prev) => ({
@@ -1652,7 +1822,13 @@ export default function App() {
     }
   };
 
-  const handleCanvasPointerUp = () => {
+  const handleCanvasPointerUp = (e?: React.PointerEvent<HTMLDivElement>) => {
+    if (e && pageSheetRef.current && pageSheetRef.current.hasPointerCapture(e.pointerId)) {
+      try {
+        pageSheetRef.current.releasePointerCapture(e.pointerId);
+      } catch {}
+    }
+
     if (activeDrawRef.current) {
       const before = activeDrawRef.current.snapshotBeforeDraw;
       activeDrawRef.current = null;
@@ -1661,6 +1837,18 @@ export default function App() {
         present: h.present,
         future: [],
       }));
+    }
+
+    if (resizeStateRef.current) {
+      const { moved, snapshotBeforeResize } = resizeStateRef.current;
+      resizeStateRef.current = null;
+      if (moved) {
+        setHistory((h) => ({
+          past: [...h.past.slice(-39), snapshotBeforeResize],
+          present: h.present,
+          future: [],
+        }));
+      }
     }
 
     if (dragStateRef.current) {
@@ -1684,17 +1872,18 @@ export default function App() {
     e.stopPropagation();
 
     setSelectedOverlayId(overlay.id);
-
-    // Sync contextual toolbar with clicked element type
-    if (overlay.type === 'text') {
-      if (activeTool !== 'text' && activeTool !== 'select') setActiveTool('text');
-    } else if (overlay.type === 'box') {
-      if (activeTool !== 'whiteout' && activeTool !== 'blackout' && activeTool !== 'select') {
-        setActiveTool(overlay.boxVariant || 'blackout');
-      }
+    if (editingTextId && editingTextId !== overlay.id) {
+      setEditingTextId(null);
     }
 
     if (overlay.locked || editingTextId === overlay.id) return;
+    e.preventDefault();
+
+    if (pageSheetRef.current) {
+      try {
+        pageSheetRef.current.setPointerCapture(e.pointerId);
+      } catch {}
+    }
 
     dragStateRef.current = {
       id: overlay.id,
@@ -1703,6 +1892,38 @@ export default function App() {
       origX: overlay.x,
       origY: overlay.y,
       snapshotBeforeDrag: history.present,
+      moved: false,
+    };
+  };
+
+  const handleResizePointerDown = (
+    e: React.PointerEvent<HTMLSpanElement>,
+    overlay: PdfOverlay,
+    handle: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
+  ) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (overlay.locked) return;
+
+    setSelectedOverlayId(overlay.id);
+    setEditingTextId(null);
+
+    if (pageSheetRef.current) {
+      try {
+        pageSheetRef.current.setPointerCapture(e.pointerId);
+      } catch {}
+    }
+
+    resizeStateRef.current = {
+      id: overlay.id,
+      handle,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origX: overlay.x,
+      origY: overlay.y,
+      origW: overlay.width,
+      origH: overlay.height,
+      snapshotBeforeResize: history.present,
       moved: false,
     };
   };
@@ -2038,7 +2259,7 @@ export default function App() {
             {/* Export PDF Button */}
             <button
               type="button"
-              onClick={() => setExportModalOpen(true)}
+              onClick={() => { void handleExportPdf(); }}
               className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-all"
             >
               <Download className="w-3.5 h-3.5" />
@@ -2587,7 +2808,11 @@ export default function App() {
                         }}
                         className="relative pointer-events-none"
                       >
-                        <MockPdfDocumentContent templateIndex={page.templateIndex} />
+                        {page.imageUrl ? (
+                          <img src={page.imageUrl} alt={`Page ${page.pageNumber}`} className="w-full h-full object-contain bg-white" />
+                        ) : (
+                          <MockPdfDocumentContent templateIndex={page.templateIndex || 1} />
+                        )}
 
                         {/* Miniature Overlays */}
                         {pageOverlays.map((ov) => {
@@ -2741,17 +2966,62 @@ export default function App() {
             }`}
           >
             {/* min-w-full w-max wrapper guarantees 200% zoom never clips the left edge */}
-            <div className="min-w-full w-max min-h-full flex items-start justify-center p-8">
-              {activePage && (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingFile(true);
+              }}
+              onDragLeave={() => setIsDraggingFile(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingFile(false);
+                const file = e.dataTransfer.files?.[0];
+                if (file) void loadPdfFromFile(file);
+              }}
+              className="min-w-full w-max min-h-full flex items-center justify-center p-8"
+            >
+              {pages.length === 0 ? (
+                <div
+                  onClick={() => pdfFileInputRef.current?.click()}
+                  className={`w-[540px] max-w-[90vw] rounded-2xl border-2 border-dashed p-12 text-center cursor-pointer transition-all ${
+                    isDraggingFile
+                      ? 'border-indigo-400 bg-indigo-500/15 scale-[1.01]'
+                      : darkMode
+                        ? 'border-slate-700 bg-slate-900/80 hover:border-indigo-500 hover:bg-slate-900'
+                        : 'border-slate-600 bg-slate-900/70 hover:border-indigo-400 hover:bg-slate-900/90'
+                  }`}
+                >
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center mb-4">
+                    <Upload className="w-7 h-7" />
+                  </div>
+                  <h2 className="text-lg font-bold text-white">
+                    {isLoadingPdf ? 'Rendering PDF locally...' : 'Drop your PDF here or click Open PDF'}
+                  </h2>
+                  <p className="text-xs text-slate-300 mt-2 max-w-sm mx-auto leading-relaxed">
+                    100% private browser-based editing. Your file never leaves your device—edit text, whiteout, blackout, draw, and sign locally.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      pdfFileInputRef.current?.click();
+                    }}
+                    className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-md transition-colors"
+                  >
+                    <FolderOpen className="w-4 h-4" />
+                    <span>Open PDF from Computer</span>
+                  </button>
+                </div>
+              ) : activePage && (
                 <div
                   ref={pageSheetRef}
                   onPointerDown={handleCanvasPointerDown}
                   onPointerMove={handleCanvasPointerMove}
                   onPointerUp={handleCanvasPointerUp}
-                  onPointerLeave={handleCanvasPointerUp}
+                  onPointerCancel={handleCanvasPointerUp}
                   style={{
-                    width: `${A4_WIDTH * zoom}px`,
-                    height: `${A4_HEIGHT * zoom}px`,
+                    width: `${(activePage.width || A4_WIDTH) * zoom}px`,
+                    height: `${(activePage.height || A4_HEIGHT) * zoom}px`,
                     transform:
                       activePage.rotation !== 0
                         ? `rotate(${activePage.rotation}deg)`
@@ -2767,17 +3037,26 @@ export default function App() {
                           : 'cursor-default'
                   }`}
                 >
-                  {/* Crisp Scaled A4 Document Content */}
+                  {/* Crisp Scaled Real PDF Page */}
                   <div
                     style={{
-                      width: A4_WIDTH,
-                      height: A4_HEIGHT,
+                      width: activePage.width || A4_WIDTH,
+                      height: activePage.height || A4_HEIGHT,
                       transform: `scale(${zoom})`,
                       transformOrigin: 'top left',
                     }}
                     className="pointer-events-none select-none overflow-hidden"
                   >
-                    <MockPdfDocumentContent templateIndex={activePage.templateIndex} />
+                    {activePage.imageUrl ? (
+                      <img
+                        src={activePage.imageUrl}
+                        alt={`Page ${activePage.pageNumber}`}
+                        className="w-full h-full object-contain block"
+                        draggable={false}
+                      />
+                    ) : (
+                      <MockPdfDocumentContent templateIndex={activePage.templateIndex || 1} />
+                    )}
                   </div>
 
                   {/* Interactive Percentage-Positioned Overlays */}
@@ -2789,7 +3068,7 @@ export default function App() {
                       return (
                         <svg
                           key={ov.id}
-                          viewBox={`0 0 ${A4_WIDTH} ${A4_HEIGHT}`}
+                          viewBox={`0 0 ${activePage.width || A4_WIDTH} ${activePage.height || A4_HEIGHT}`}
                           className="absolute inset-0 w-full h-full pointer-events-none"
                           style={{ zIndex: ov.zIndex }}
                         >
@@ -2810,6 +3089,7 @@ export default function App() {
                       <div
                         key={ov.id}
                         onPointerDown={(e) => handleOverlayPointerDown(e, ov)}
+                        onClick={(e) => e.stopPropagation()}
                         onDoubleClick={(e) => {
                           e.stopPropagation();
                           if (ov.type === 'text' && !ov.locked) {
@@ -2836,19 +3116,55 @@ export default function App() {
                             : 'hover:ring-1 hover:ring-blue-400/60'
                         }`}
                       >
-                        {/* Selection Corner Handles */}
-                        {isSelected && (
+                        {/* 8 Interactive Corner & Edge Resize Handles */}
+                        {isSelected && !ov.locked && (
                           <>
-                            <span className="absolute -top-1.5 -left-1.5 w-2.5 h-2.5 bg-white border-2 border-blue-500 rounded-xs pointer-events-none" />
-                            <span className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 bg-white border-2 border-blue-500 rounded-xs pointer-events-none" />
-                            <span className="absolute -bottom-1.5 -left-1.5 w-2.5 h-2.5 bg-white border-2 border-blue-500 rounded-xs pointer-events-none" />
-                            <span className="absolute -bottom-1.5 -right-1.5 w-2.5 h-2.5 bg-white border-2 border-blue-500 rounded-xs pointer-events-none" />
-                            {ov.locked && (
-                              <span className="absolute -top-6 right-0 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold flex items-center gap-0.5 shadow-xs">
-                                <Lock className="w-2.5 h-2.5" /> Locked
-                              </span>
-                            )}
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 'nw')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nwse-resize z-20"
+                            />
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 'n')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-2.5 bg-white border-2 border-blue-500 rounded-xs cursor-ns-resize z-20"
+                            />
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 'ne')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nesw-resize z-20"
+                            />
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 'e')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-2.5 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-ew-resize z-20"
+                            />
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 'se')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nwse-resize z-20"
+                            />
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 's')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-2.5 bg-white border-2 border-blue-500 rounded-xs cursor-ns-resize z-20"
+                            />
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 'sw')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nesw-resize z-20"
+                            />
+                            <span
+                              onPointerDown={(e) => handleResizePointerDown(e, ov, 'w')}
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute top-1/2 -translate-y-1/2 -left-1.5 w-2.5 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-ew-resize z-20"
+                            />
                           </>
+                        )}
+                        {isSelected && ov.locked && (
+                          <span className="absolute -top-6 right-0 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold flex items-center gap-0.5 shadow-xs">
+                            <Lock className="w-2.5 h-2.5" /> Locked
+                          </span>
                         )}
 
                         {/* TEXT OVERLAY */}
