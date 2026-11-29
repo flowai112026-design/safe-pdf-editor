@@ -1,0 +1,3 @@
+﻿User-agent: *
+Allow: /
+Sitemap: https://pdfeditor.safepdfdesk.com/sitemap.xml

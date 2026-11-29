@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47% 11%;
+    --primary: 221 83% 53%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 47% 11%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+    --radius: 0.8rem;
+  }
+  * { @apply border-border; }
+  body { @apply bg-slate-50 text-slate-900 antialiased; }
+  html { scroll-behavior: smooth; }
+}
+
+html.dark-mode body { background-color: #0f172a; color: #e2e8f0; }
+html.dark-mode .bg-white,
+html.dark-mode .bg-white\/95 { background-color: #1e293b; }
+html.dark-mode .bg-slate-50 { background-color: #0f172a; }
+html.dark-mode .bg-slate-100 { background-color: #334155; }
+html.dark-mode .bg-blue-50 { background-color: #172554; }
+html.dark-mode .bg-emerald-50 { background-color: #064e3b; }
+html.dark-mode .text-slate-950,
+html.dark-mode .text-slate-900,
+html.dark-mode .text-slate-800,
+html.dark-mode .text-slate-700 { color: #f1f5f9; }
+html.dark-mode .text-slate-600,
+html.dark-mode .text-slate-500 { color: #cbd5e1; }
+html.dark-mode .text-emerald-800 { color: #a7f3d0; }
+html.dark-mode .text-emerald-700 { color: #6ee7b7; }
+html.dark-mode header { background-color: rgba(15, 23, 42, .96); }
+html.dark-mode .border-slate-100,
+html.dark-mode .border-slate-200,
+html.dark-mode .border-slate-300 { border-color: #475569; }
+html.dark-mode input:not([type="color"]),
+html.dark-mode textarea,
+html.dark-mode select { background-color: #1e293b; color: #f1f5f9; border-color: #475569; }
+html.dark-mode .hover\:bg-blue-50:hover { background-color: #1e3a8a; }
+html.dark-mode .hover\:bg-slate-50:hover,
+html.dark-mode .hover\:bg-slate-100:hover { background-color: #334155; }
+
+.relative.mx-auto.w-fit.shadow-lg { touch-action: none; }
