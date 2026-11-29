@@ -1919,12 +1919,16 @@ export default function App() {
     if (activeTool === 'draw') return;
     e.stopPropagation();
 
+    if (editingTextId === overlay.id) {
+      return;
+    }
+
     setSelectedOverlayId(overlay.id);
     if (editingTextId && editingTextId !== overlay.id) {
       setEditingTextId(null);
     }
 
-    if (overlay.locked || editingTextId === overlay.id) return;
+    if (overlay.locked) return;
     e.preventDefault();
 
     if (pageSheetRef.current) {
@@ -3221,6 +3225,12 @@ export default function App() {
                             <input
                               type="text"
                               autoFocus
+                              ref={(el) => {
+                                if (el && document.activeElement !== el) {
+                                  requestAnimationFrame(() => el.focus());
+                                }
+                              }}
+                              onPointerDown={(e) => e.stopPropagation()}
                               value={ov.text || ''}
                               onChange={(e) => {
                                 const val = e.target.value;
