@@ -1,18 +1,47 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    
-    
-    <meta property="og:title" content="Safe PDF Editor — Free Browser-Based PDF Studio" />
-    <meta
-      property="og:description"
-      content="Edit text, match existing fonts, redact sensitive info, and sign PDFs locally on your device with zero server uploads."
-    />
-    <meta property="og:url" content="https://pdfeditor.safepdfdesk.com/" />
+    <title>Free PDF Editor Online - Edit, Whiteout, Redact &amp; Sign PDFs | Safe PDF Desk</title>
+    <meta name="description" content="Free online PDF editor to edit text, add whiteout, permanently blackout redact sensitive info, draw, insert images, and sign PDFs. 100% private local browser processing - no uploads, no signup, no watermarks." />
+    <meta name="keywords" content="free pdf editor, edit pdf online free, pdf whiteout tool, redact pdf online, sign pdf free, local pdf editor, private pdf editor, safe pdf desk" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://pdfeditor.safepdfdesk.com/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+
+    <!-- Polyfill Map/WeakMap.prototype.getOrInsertComputed before pdfjs-dist v6 module loads -->
+    <script>
+      if (typeof Map.prototype.getOrInsertComputed !== "function") {
+        Map.prototype.getOrInsertComputed = function (key, callbackfn) {
+          if (this.has(key)) return this.get(key);
+          var value = callbackfn(key);
+          this.set(key, value);
+          return value;
+        };
+      }
+      if (typeof WeakMap.prototype.getOrInsertComputed !== "function") {
+        WeakMap.prototype.getOrInsertComputed = function (key, callbackfn) {
+          if (this.has(key)) return this.get(key);
+          var value = callbackfn(key);
+          this.set(key, value);
+          return value;
+        };
+      }
+    </script>
+
+    <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Safe PDF Desk" />
+    <meta property="og:title" content="Free PDF Editor Online - Edit, Whiteout, Redact &amp; Sign PDFs" />
+    <meta property="og:description" content="Edit PDF text, whiteout mistakes, blackout sensitive data, and sign documents 100% locally in your browser. Free, fast, and zero file uploads." />
+    <meta property="og:url" content="https://pdfeditor.safepdfdesk.com/" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Free PDF Editor Online - Edit, Whiteout, Redact &amp; Sign PDFs" />
+    <meta name="twitter:description" content="100% local browser-based Free PDF Editor. No uploads, no watermarks, no account required." />
 
     <!-- Google AdSense -->
     <script
@@ -21,49 +50,12 @@
       crossorigin="anonymous"
     ></script>
 
-    <!-- Structured Data for Rich Snippets -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Safe PDF Editor",
-        "url": "https://pdfeditor.safepdfdesk.com/",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web Browser",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "featureList": "Auto-Match PDF font detection, Whiteout and Blackout redaction, Draw/Type/Upload signatures, Image insertion, Freehand highlighter, Up to 200% zoom, 100% local browser processing"
-      }
-    </script>
-      <title>Free PDF Editor Online – Edit, Whiteout, Redact &amp; Sign PDFs | Safe PDF Desk</title>
-    <meta name="description" content="Free online PDF editor to edit text, add whiteout, permanently blackout redact sensitive info, draw, insert images, and sign PDFs. 100% private local browser processing—no uploads, no signup, no watermarks." />
-    <meta name="keywords" content="free pdf editor, edit pdf online free, pdf whiteout tool, redact pdf online, sign pdf free, local pdf editor, private pdf editor, safe pdf desk" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
-    <link rel="canonical" href="https://pdfeditor.safepdfdesk.com/" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
-
-    <!-- Open Graph / Social Sharing -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Safe PDF Desk" />
-    <meta property="og:title" content="Free PDF Editor Online – Edit, Whiteout, Redact &amp; Sign PDFs" />
-    <meta property="og:description" content="Edit PDF text, whiteout mistakes, blackout sensitive data, and sign documents 100% locally in your browser. Free, fast, and zero file uploads." />
-    <meta property="og:url" content="https://pdfeditor.safepdfdesk.com/" />
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Free PDF Editor Online – Edit, Whiteout, Redact &amp; Sign PDFs" />
-    <meta name="twitter:description" content="100% local browser-based Free PDF Editor. No uploads, no watermarks, no account required." />
-
-    <!-- Structured Data (SoftwareApplication + FAQPage) for Google Rich Results -->
+    <!-- Structured Data for Google Rich Results -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      "name": "Safe PDF Desk – Free PDF Editor",
+      "name": "Safe PDF Desk - Free PDF Editor",
       "url": "https://pdfeditor.safepdfdesk.com/",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web Browser (Windows, macOS, Linux, iOS, Android)",
