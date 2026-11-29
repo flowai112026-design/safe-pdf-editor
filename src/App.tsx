@@ -3235,13 +3235,21 @@ export default function App() {
 
                         {/* TEXT OVERLAY */}
                         {ov.type === 'text' &&
-                          (editingTextId === ov.id ? (
+                          (editingTextId === ov.id || selectedOverlayId === ov.id ? (
                             <input
-                              ref={textInputRef}
+                              ref={editingTextId === ov.id ? textInputRef : undefined}
                               type="text"
-                              onPointerDown={(e) => e.stopPropagation()}
+                              placeholder="Type text..."
+                              onPointerDown={(e) => {
+                                e.stopPropagation();
+                                setSelectedOverlayId(ov.id);
+                                setEditingTextId(ov.id);
+                              }}
                               onMouseDown={(e) => e.stopPropagation()}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                (e.currentTarget as HTMLInputElement).focus();
+                              }}
                               value={ov.text || ''}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -3252,17 +3260,11 @@ export default function App() {
                                   ),
                                 }));
                               }}
-                              onBlur={() => {
-                                if (Date.now() - textEditStartedAtRef.current < 200) {
-                                  textInputRef.current?.focus();
-                                  return;
-                                }
-                                setEditingTextId(null);
-                              }}
                               onKeyDown={(e) => {
                                 e.stopPropagation();
-                                if (e.key === 'Enter' || e.key === 'Escape') {
+                                if (e.key === 'Escape') {
                                   setEditingTextId(null);
+                                  setSelectedOverlayId(null);
                                 }
                               }}
                               style={{
@@ -3273,10 +3275,15 @@ export default function App() {
                                 fontStyle: ov.italic ? 'italic' : 'normal',
                                 textAlign: ov.align || 'left',
                               }}
-                              className="w-full h-full bg-white/95 px-1.5 select-text cursor-text focus:outline-none"
+                              className="w-full h-full bg-transparent px-1.5 select-text cursor-text focus:outline-none focus:bg-white/90"
                             />
                           ) : (
                             <div
+                              onDoubleClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedOverlayId(ov.id);
+                                setEditingTextId(ov.id);
+                              }}
                               style={{
                                 fontFamily: getCssFontFamily(ov.fontFamily),
                                 fontSize: `${(ov.fontSize || 14) * zoom}px`,
@@ -3290,7 +3297,7 @@ export default function App() {
                                       ? 'flex-end'
                                       : 'flex-start',
                               }}
-                              className="w-full h-full flex items-center px-1.5 overflow-hidden whitespace-nowrap"
+                              className="w-full h-full flex items-center px-1.5 overflow-hidden whitespace-nowrap cursor-text"
                             >
                               {ov.text}
                             </div>
