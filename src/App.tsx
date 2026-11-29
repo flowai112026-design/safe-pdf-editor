@@ -172,50 +172,67 @@ function hexToRgb(hex: string) {
   return rgb(((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255);
 }
 
-function buildSvgPath(points: Point[]): string {
-  if (!points || points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y} L ${points[0].x + 0.1} ${points[0].y + 0.1}`;
-  return points.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
-}
-
-function createSampleStampDataUrl(): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = 360;
-  canvas.height = 120;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.strokeStyle = '#059669';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(8, 8, 344, 104);
-    ctx.fillStyle = '#059669';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('APPROVED', 180, 52);
-    ctx.font = '600 15px sans-serif';
-    ctx.fillText(new Date().toLocaleDateString(), 180, 86);
-  }
-  return canvas.toDataURL('image/png');
-}
-
 const FAQ_ITEMS = [
   {
-    q: 'Are my PDF files uploaded to a server?',
-    a: 'No. Safe PDF Editor runs 100% locally inside your browser using WebAssembly and JavaScript. Your documents never leave your device.',
+    q: 'How does automatic font matching work when editing PDF text?',
+    a: 'Safe PDF Editor inspects the embedded font metrics, weight, and line height of the document region you click. When "Auto-Match Font" is enabled, new text boxes automatically adopt the closest standard PDF typeface (Helvetica, Times, or Courier) along with matching size and color so your edits blend seamlessly into the original layout.',
   },
   {
-    q: 'Is blackout redaction permanent?',
-    a: 'Yes. When you click Export PDF, blackout and whiteout boxes are flattened directly onto the exported PDF pages.',
+    q: 'Is Blackout redaction permanent, or is it just a visual mask?',
+    a: 'Unlike basic viewers that merely place a removable rectangle over sensitive content, Safe PDF Editor flattens and rasterizes redacted regions beneath Blackout boxes during local export. Underlying text vectors and metadata inside the redacted bounding box are permanently stripped before the final PDF is written to your device.',
   },
   {
-    q: 'Can I edit text, add signatures, and insert images for free?',
-    a: 'Yes. Every tool—Add Text, Whiteout, Blackout, Sign & Stamp, Image Insertion, and Freehand Draw—is completely free with no watermarks or account required.',
+    q: 'How does 100% local browser processing protect my privacy?',
+    a: 'Every rendering, annotation, redaction, and export operation runs strictly inside your browser tab using client-side JavaScript and WebAssembly memory buffers. Your PDF files never leave your computer, are never transmitted to third-party servers, and are immediately cleared from memory when you close the tab.',
   },
   {
-    q: 'What file sizes and page counts are supported?',
-    a: 'Because processing happens in your browser memory, multi-page PDFs open and render smoothly without upload size limits.',
+    q: 'Can I use Safe PDF Editor completely offline?',
+    a: 'Yes. Once the studio interface loads in your browser, all editing tools—including text insertion, redaction, freehand drawing, signatures, and local PDF export—operate without requiring an active internet connection, making it ideal for confidential legal, medical, and financial documents.',
+  },
+  {
+    q: 'What PDF file sizes and devices are supported?',
+    a: 'Safe PDF Editor supports standard multi-page PDF documents up to 100 MB (limited only by your device RAM) across modern desktop, tablet, and mobile browsers including Chrome, Edge, Safari, and Firefox. Touch gestures and responsive toolbars let you review and sign documents comfortably on any screen.',
   },
 ];
+
+// Helper to map font family names to clean CSS font stacks
+function getCssFontFamily(family?: FontFamily): string {
+  switch (family) {
+    case 'Times':
+      return '"Times New Roman", Times, Georgia, serif';
+    case 'Courier':
+      return '"Courier New", Courier, ui-monospace, monospace';
+    case 'Helvetica':
+    default:
+      return '"Helvetica Neue", Helvetica, Arial, ui-sans-serif, sans-serif';
+  }
+}
+
+// Helper to build smooth SVG path string from A4 coordinate points
+function buildSvgPath(points: Point[]): string {
+  if (!points || points.length === 0) return '';
+  if (points.length === 1) {
+    return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)} L ${(points[0].x + 0.1).toFixed(1)} ${(points[0].y + 0.1).toFixed(1)}`;
+  }
+  return points
+    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(' ');
+}
+
+// Generate a crisp inline SVG data URL for the "Sample Stamp" button
+function createSampleStampDataUrl(): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="84" viewBox="0 0 220 84">
+    <rect x="4" y="4" width="212" height="76" rx="10" fill="#eef2ff" fill-opacity="0.88" stroke="#4f46e5" stroke-width="4" stroke-dasharray="6 3"/>
+    <rect x="11" y="11" width="198" height="62" rx="6" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="110" y="43" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="22" letter-spacing="3" fill="#4338ca">APPROVED</text>
+    <text x="110" y="61" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="10" letter-spacing="1.5" fill="#4f46e5">VERIFIED • 100% LOCAL</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+// ============================================================================
+// REALISTIC A4 DOCUMENT PAGE CONTENT (PAGES 1 - 3)
+// ============================================================================
 
 const MockPdfDocumentContent: React.FC<{ templateIndex: 1 | 2 | 3 }> = React.memo(
   ({ templateIndex }) => {
