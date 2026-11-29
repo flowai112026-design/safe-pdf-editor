@@ -2196,6 +2196,18 @@ export default function App() {
               <ShieldCheck className="w-3 h-3 text-emerald-500" />
               100% Local
             </span>
+            <a
+              href="https://safepdfdesk.com/"
+              title="Explore Merge, Compress, Split, Sign & more free PDF tools"
+              className={`hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                darkMode
+                  ? 'border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              More PDF Tools
+              <ExternalLink className="w-3 h-3 opacity-75" />
+            </a>
           </div>
 
           {/* Center: Open PDF, Undo/Redo, Editable Document Title */}
