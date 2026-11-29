@@ -1029,6 +1029,20 @@ export default function App() {
   const [activePageId, setActivePageId] = useState<string>('page-1');
   const [selectedOverlayId, setSelectedOverlayId] = useState<string | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const textEditStartedAtRef = useRef<number>(0);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!editingTextId) return;
+    textEditStartedAtRef.current = Date.now();
+    const timer = window.setTimeout(() => {
+      if (textInputRef.current) {
+        textInputRef.current.focus();
+        textInputRef.current.select();
+      }
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [editingTextId]);
   const [railOpen, setRailOpen] = useState<boolean>(true);
 
   // Zoom state
@@ -3223,14 +3237,11 @@ export default function App() {
                         {ov.type === 'text' &&
                           (editingTextId === ov.id ? (
                             <input
+                              ref={textInputRef}
                               type="text"
-                              autoFocus
-                              ref={(el) => {
-                                if (el && document.activeElement !== el) {
-                                  requestAnimationFrame(() => el.focus());
-                                }
-                              }}
                               onPointerDown={(e) => e.stopPropagation()}
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onClick={(e) => e.stopPropagation()}
                               value={ov.text || ''}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -3241,8 +3252,15 @@ export default function App() {
                                   ),
                                 }));
                               }}
-                              onBlur={() => setEditingTextId(null)}
+                              onBlur={() => {
+                                if (Date.now() - textEditStartedAtRef.current < 200) {
+                                  textInputRef.current?.focus();
+                                  return;
+                                }
+                                setEditingTextId(null);
+                              }}
                               onKeyDown={(e) => {
+                                e.stopPropagation();
                                 if (e.key === 'Enter' || e.key === 'Escape') {
                                   setEditingTextId(null);
                                 }
@@ -3255,7 +3273,7 @@ export default function App() {
                                 fontStyle: ov.italic ? 'italic' : 'normal',
                                 textAlign: ov.align || 'left',
                               }}
-                              className="w-full h-full bg-white/95 px-1.5 focus:outline-none"
+                              className="w-full h-full bg-white/95 px-1.5 select-text cursor-text focus:outline-none"
                             />
                           ) : (
                             <div
