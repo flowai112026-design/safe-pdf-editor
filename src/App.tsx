@@ -2155,12 +2155,37 @@ export default function App() {
         >
           {/* Left: Brand Badge */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-500 flex items-center justify-center text-white shadow-xs">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <span className="font-bold text-sm sm:text-[15px] tracking-tight whitespace-nowrap">
-              Safe PDF Editor
-            </span>
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                setPdfBytes(null);
+                setPageTextItems({});
+                setDocTitle('Untitled Document.pdf');
+                setHistory({
+                  past: [],
+                  present: { pages: [], overlays: [] },
+                  future: [],
+                });
+                setSelectedOverlayId(null);
+                setEditingTextId(null);
+                setActiveTool('select');
+                setZoom(1.0);
+                if (window.location.pathname !== '/') {
+                  window.history.pushState({}, '', '/');
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              title="Return to Safe PDF Editor Home"
+              className="flex items-center gap-2 group cursor-pointer focus:outline-none"
+            >
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-500 flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <span className="font-bold text-sm sm:text-[15px] tracking-tight whitespace-nowrap group-hover:text-indigo-500 transition-colors">
+                Safe PDF Editor
+              </span>
+            </a>
             <span
               className={`hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                 darkMode
