@@ -198,6 +198,25 @@ function createSampleStampDataUrl(): string {
   return canvas.toDataURL('image/png');
 }
 
+const FAQ_ITEMS = [
+  {
+    q: 'Are my PDF files uploaded to a server?',
+    a: 'No. Safe PDF Editor runs 100% locally inside your browser using WebAssembly and JavaScript. Your documents never leave your device.',
+  },
+  {
+    q: 'Is blackout redaction permanent?',
+    a: 'Yes. When you click Export PDF, blackout and whiteout boxes are flattened directly onto the exported PDF pages.',
+  },
+  {
+    q: 'Can I edit text, add signatures, and insert images for free?',
+    a: 'Yes. Every tool—Add Text, Whiteout, Blackout, Sign & Stamp, Image Insertion, and Freehand Draw—is completely free with no watermarks or account required.',
+  },
+  {
+    q: 'What file sizes and page counts are supported?',
+    a: 'Because processing happens in your browser memory, multi-page PDFs open and render smoothly without upload size limits.',
+  },
+];
+
 const MockPdfDocumentContent: React.FC<{ templateIndex: 1 | 2 | 3 }> = React.memo(
   ({ templateIndex }) => {
     if (templateIndex === 1) {
