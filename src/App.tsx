@@ -944,6 +944,7 @@ export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('safe-pdf-editor-theme');
+  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | 'about' | null>(null);
       if (saved === 'dark') return true;
       if (saved === 'light') return false;
     } catch {
