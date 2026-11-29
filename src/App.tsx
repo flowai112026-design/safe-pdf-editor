@@ -3798,20 +3798,20 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5 font-medium">
-            {['Privacy Policy', 'Terms of Use', 'About'].map((linkLabel) => (
+            {(
+              [
+                { id: 'privacy', label: 'Privacy Policy' },
+                { id: 'terms', label: 'Terms of Use' },
+                { id: 'about', label: 'About' },
+              ] as const
+            ).map((item) => (
               <button
-                key={linkLabel}
+                key={item.id}
                 type="button"
-                onClick={() =>
-                  showToast(
-                    linkLabel,
-                    'Safe PDF Editor operates 100% locally with zero tracking or server uploads.',
-                    'info'
-                  )
-                }
-                className="hover:text-indigo-500 transition-colors"
+                onClick={() => setLegalModal(item.id)}
+                className="hover:text-indigo-500 transition-colors cursor-pointer"
               >
-                {linkLabel}
+                {item.label}
               </button>
             ))}
             <button
