@@ -23,6 +23,7 @@ import {
   Highlighter,
   Bold,
   Italic,
+  Underline,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -101,6 +102,7 @@ interface PdfOverlay {
   color?: string;
   bold?: boolean;
   italic?: boolean;
+  underline?: boolean;
   align?: TextAlign;
   autoMatchFont?: boolean;
   // Box (Whiteout / Blackout) properties
@@ -1057,6 +1059,7 @@ export default function App() {
   const [defaultTextColor, setDefaultTextColor] = useState<string>('#0f172a');
   const [defaultBold, setDefaultBold] = useState<boolean>(false);
   const [defaultItalic, setDefaultItalic] = useState<boolean>(false);
+  const [defaultUnderline, setDefaultUnderline] = useState<boolean>(false);
   const [defaultAlign, setDefaultAlign] = useState<TextAlign>('left');
 
   const [drawStrokeWidth, setDrawStrokeWidth] = useState<number>(14);
@@ -1505,13 +1508,25 @@ export default function App() {
             else if (ov.bold) font = helveticaBold;
             else if (ov.italic) font = helveticaOblique;
 
+            const textX = x + 4;
+            const textY = y + Math.max(4, (h - fontSize) / 2);
+            const textColor = hexToRgb(ov.color || '#0f172a');
             copiedPage.drawText(ov.text, {
-              x: x + 4,
-              y: y + Math.max(4, (h - fontSize) / 2),
+              x: textX,
+              y: textY,
               size: fontSize,
               font,
-              color: hexToRgb(ov.color || '#0f172a'),
+              color: textColor,
             });
+            if (ov.underline) {
+              const textWidth = font.widthOfTextAtSize(ov.text, fontSize);
+              copiedPage.drawLine({
+                start: { x: textX, y: textY - Math.max(1.5, fontSize * 0.12) },
+                end: { x: textX + textWidth, y: textY - Math.max(1.5, fontSize * 0.12) },
+                thickness: Math.max(0.8, fontSize * 0.07),
+                color: textColor,
+              });
+            }
           } else if ((ov.type === 'image' && ov.src) || (ov.type === 'stamp' && ov.dataUrl)) {
             const dataUrl = ov.src || ov.dataUrl!;
             const isPng = dataUrl.startsWith('data:image/png') || dataUrl.startsWith('data:image/svg');
@@ -1782,6 +1797,7 @@ export default function App() {
         color: defaultTextColor,
         bold: defaultBold,
         italic: defaultItalic,
+        underline: defaultUnderline,
         align: defaultAlign,
         autoMatchFont,
       };
@@ -2066,6 +2082,8 @@ export default function App() {
     selectedOverlay?.type === 'text' ? Boolean(selectedOverlay.bold) : defaultBold;
   const activeTextItalic =
     selectedOverlay?.type === 'text' ? Boolean(selectedOverlay.italic) : defaultItalic;
+  const activeTextUnderline =
+    selectedOverlay?.type === 'text' ? Boolean(selectedOverlay.underline) : defaultUnderline;
   const activeTextAlign =
     selectedOverlay?.type === 'text' ? selectedOverlay.align || 'left' : defaultAlign;
 
@@ -2530,28 +2548,51 @@ export default function App() {
 
               {/* Color Swatches */}
               <div className="flex items-center gap-1.5 px-1">
-                {TEXT_COLORS.map((swatch) => (
-                  <button
-                    key={swatch.hex}
-                    type="button"
-                    title={swatch.name}
-                    aria-label={`Text color ${swatch.name}`}
-                    onClick={() => {
-                      setDefaultTextColor(swatch.hex);
+                {TEXT_COLORS.map((swatch) => {
+                  const isSelected = activeTextColor?.toLowerCase() === swatch.hex.toLowerCase();
+                  return (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      title={swatch.name}
+                      aria-label={`Text color ${swatch.name}`}
+                      onClick={() => {
+                        setDefaultTextColor(swatch.hex);
+                        if (selectedOverlay?.type === 'text') {
+                          updateSelectedOverlay({ color: swatch.hex });
+                        }
+                      }}
+                      className={`w-5 h-5 min-w-[20px] min-h-[20px] shrink-0 rounded-full transition-all cursor-pointer ${
+                        isSelected
+                          ? 'scale-110 ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-slate-900'
+                          : 'ring-1 ring-black/15 hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: swatch.hex }}
+                    />
+                  );
+                })}
+                <label
+                  title="Custom Text Color"
+                  className="relative w-5 h-5 min-w-[20px] min-h-[20px] shrink-0 rounded-full overflow-hidden ring-1 ring-black/20 cursor-pointer hover:scale-105 transition-transform"
+                  style={{
+                    background:
+                      'conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)',
+                  }}
+                >
+                  <input
+                    type="color"
+                    aria-label="Custom Text Color"
+                    value={activeTextColor || '#0f172a'}
+                    onChange={(e) => {
+                      const hex = e.target.value;
+                      setDefaultTextColor(hex);
                       if (selectedOverlay?.type === 'text') {
-                        updateSelectedOverlay({ color: swatch.hex });
+                        updateSelectedOverlay({ color: hex });
                       }
                     }}
-                    className={`w-4.5 h-4.5 rounded-full border-2 transition-transform ${
-                      activeTextColor === swatch.hex
-                        ? 'scale-115 border-indigo-500'
-                        : darkMode
-                          ? 'border-slate-600'
-                          : 'border-slate-200'
-                    }`}
-                    style={{ backgroundColor: swatch.hex }}
+                    className="opacity-0 w-full h-full cursor-pointer"
                   />
-                ))}
+                </label>
               </div>
 
               <div className={`w-px h-4 ${darkMode ? 'bg-slate-700' : 'bg-slate-300'}`} />
@@ -2591,6 +2632,25 @@ export default function App() {
                   }`}
                 >
                   <Italic className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title="Underline"
+                  aria-label="Toggle Underline"
+                  onClick={() => {
+                    const next = !activeTextUnderline;
+                    setDefaultUnderline(next);
+                    if (selectedOverlay?.type === 'text') {
+                      updateSelectedOverlay({ underline: next });
+                    }
+                  }}
+                  className={`p-1.5 rounded-md border transition-colors ${
+                    activeTextUnderline
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : subtleBtn
+                  }`}
+                >
+                  <Underline className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -3334,6 +3394,7 @@ export default function App() {
                                 color: ov.color,
                                 fontWeight: ov.bold ? 700 : 400,
                                 fontStyle: ov.italic ? 'italic' : 'normal',
+                                textDecoration: ov.underline ? 'underline' : 'none',
                                 textAlign: ov.align || 'left',
                               }}
                               className="w-full h-full bg-transparent px-1.5 select-text cursor-text focus:outline-none focus:bg-white/90"
@@ -3351,6 +3412,7 @@ export default function App() {
                                 color: ov.color,
                                 fontWeight: ov.bold ? 700 : 400,
                                 fontStyle: ov.italic ? 'italic' : 'normal',
+                                textDecoration: ov.underline ? 'underline' : 'none',
                                 justifyContent:
                                   ov.align === 'center'
                                     ? 'center'
