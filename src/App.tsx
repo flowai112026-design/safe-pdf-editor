@@ -2453,7 +2453,7 @@ export default function App() {
           }`}
         >
           {/* Contextual: ADD TEXT */}
-          {(activeTool === 'text' || (activeTool === 'select' && selectedOverlay?.type === 'text')) && (
+          {(activeTool === 'text' || (activeTool === 'select' && selectedOverlay?.type !== 'box')) && (
             <div className="flex items-center gap-2 shrink-0">
               {/* Auto-Match Font Toggle Pill */}
               <button
@@ -2849,7 +2849,7 @@ export default function App() {
           )}
 
           {/* Contextual: SELECT */}
-          {activeTool === 'select' && selectedOverlay?.type !== 'text' && selectedOverlay?.type !== 'box' && (
+          {false && (
             <div className="flex items-center justify-between w-full gap-4">
               <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
