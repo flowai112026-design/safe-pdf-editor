@@ -2864,6 +2864,17 @@ export default function App() {
                 <Calendar className="w-3 h-3 text-indigo-500" />
                 Today&apos;s Date
               </button>
+              <button
+                type="button"
+                onClick={() => insertQuickTextStamp('APPROVED', '#4f46e5', 16)}
+                className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full border font-medium ${
+                  darkMode
+                    ? 'border-slate-700 bg-slate-800 hover:bg-slate-700'
+                    : 'border-slate-300 bg-white hover:bg-slate-100'
+                }`}
+              >
+                Sample Stamp
+              </button>
             </div>
           )}
 
@@ -3095,8 +3106,7 @@ export default function App() {
                                           : 'flex-start',
                                   }}
                                 >
-                                  {ov.text}
-                                </div>
+                                  {ov.text || <span className="opacity-40 italic">Double-click to type...</span>}</div>
                               )}
                               {ov.type === 'image' && ov.src && (
                                 <img
@@ -3313,7 +3323,12 @@ export default function App() {
                       <div
                         key={ov.id}
                         onPointerDown={(e) => handleOverlayPointerDown(e, ov)}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                         onDoubleClick={(e) => {
                           e.stopPropagation();
                           if (ov.type === 'text' && !ov.locked) {
@@ -3345,42 +3360,82 @@ export default function App() {
                           <>
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 'nw')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nwse-resize z-20"
                             />
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 'n')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-2.5 bg-white border-2 border-blue-500 rounded-xs cursor-ns-resize z-20"
                             />
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 'ne')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nesw-resize z-20"
                             />
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 'e')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-2.5 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-ew-resize z-20"
                             />
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 'se')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nwse-resize z-20"
                             />
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 's')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-2.5 bg-white border-2 border-blue-500 rounded-xs cursor-ns-resize z-20"
                             />
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 'sw')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-nesw-resize z-20"
                             />
                             <span
                               onPointerDown={(e) => handleResizePointerDown(e, ov, 'w')}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                              e.stopPropagation();
+                              if (ov.type === 'text' && !ov.locked && selectedOverlayId === ov.id) {
+                                setEditingTextId(ov.id);
+                              }
+                            }}
                               className="absolute top-1/2 -translate-y-1/2 -left-1.5 w-2.5 h-3 bg-white border-2 border-blue-500 rounded-xs cursor-ew-resize z-20"
                             />
                           </>
@@ -3459,8 +3514,7 @@ export default function App() {
                               }}
                               className="w-full h-full flex items-center px-1.5 overflow-hidden whitespace-nowrap cursor-text"
                             >
-                              {ov.text}
-                            </div>
+                              {ov.text || <span className="opacity-40 italic">Double-click to type...</span>}</div>
                           ))}
 
                         {/* WHITEOUT / BLACKOUT BOX */}
@@ -3875,6 +3929,236 @@ export default function App() {
                 {toast.description}
               </div>
             )}
+          </div>
+        </div>
+      )}
+      {legalModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Legal and Site Information"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          onClick={() => setLegalModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${
+              darkMode
+                ? 'bg-slate-900 border-slate-800 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div
+              className={`px-6 py-4 border-b flex items-center justify-between gap-3 shrink-0 ${
+                darkMode ? 'border-slate-800' : 'border-slate-200'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {(
+                  [
+                    { id: 'privacy', label: 'Privacy Policy' },
+                    { id: 'terms', label: 'Terms of Use' },
+                    { id: 'about', label: 'About' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setLegalModal(tab.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      legalModal === tab.id
+                        ? 'bg-indigo-600 text-white'
+                        : darkMode
+                          ? 'text-slate-300 hover:bg-slate-800'
+                          : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setLegalModal(null)}
+                className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              className={`p-6 overflow-y-auto text-sm leading-relaxed space-y-4 ${
+                darkMode ? 'text-slate-300' : 'text-slate-600'
+              }`}
+            >
+              {legalModal === 'privacy' && (
+                <>
+                  <div>
+                    <h3 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                      Privacy Policy
+                    </h3>
+                    <p className="text-xs opacity-70 mt-0.5">Effective Date: November 30, 2026</p>
+                  </div>
+                  <p>
+                    Safe PDF Editor (<strong>pdfeditor.safepdfdesk.com</strong>), part of the{' '}
+                    <strong>SafePDFDesk</strong> suite (<strong>safepdfdesk.com</strong>), is built
+                    around client-side privacy. This Privacy Policy explains how documents,
+                    browser storage, and third-party advertising services are handled when you use
+                    our website.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    1. Local Client-Side Document Processing
+                  </h4>
+                  <p>
+                    All PDF viewing, text insertion, whiteout/blackout redaction, signature
+                    placement, drawing, and PDF export operations execute strictly inside your web
+                    browser using client-side JavaScript and WebAssembly. Your PDF files and
+                    embedded images are never uploaded to, stored on, or transmitted through our
+                    servers. Closing or refreshing your browser tab clears active document buffers
+                    from memory.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    2. Browser Storage &amp; Preferences
+                  </h4>
+                  <p>
+                    We use your browser&apos;s <code>localStorage</code> solely to remember
+                    non-identifying interface settings, such as your Light or Dark theme preference.
+                    No personal names, document contents, or file metadata are saved to external
+                    databases.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    3. Google AdSense &amp; Third-Party Advertising Cookies
+                  </h4>
+                  <p>
+                    To keep SafePDFDesk free to use, we may display advertisements served by Google
+                    AdSense and third-party ad networks. Third-party vendors, including Google, use
+                    cookies to serve ads based on a user&apos;s prior visits to this website or
+                    other websites on the Internet. Users may opt out of personalized advertising by
+                    visiting{' '}
+                    <a
+                      href="https://www.google.com/settings/ads"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-indigo-500 underline"
+                    >
+                      Google Ads Settings
+                    </a>{' '}
+                    or{' '}
+                    <a
+                      href="https://www.aboutads.info/choices/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-indigo-500 underline"
+                    >
+                      www.aboutads.info
+                    </a>
+                    .
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    4. External Links &amp; Contact
+                  </h4>
+                  <p>
+                    Our pages link to companion utilities on{' '}
+                    <a
+                      href="https://safepdfdesk.com/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-indigo-500 underline"
+                    >
+                      safepdfdesk.com
+                    </a>
+                    . For privacy inquiries, contact <strong>support@safepdfdesk.com</strong>.
+                  </p>
+                </>
+              )}
+
+              {legalModal === 'terms' && (
+                <>
+                  <div>
+                    <h3 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                      Terms of Use
+                    </h3>
+                    <p className="text-xs opacity-70 mt-0.5">Effective Date: November 30, 2026</p>
+                  </div>
+                  <p>
+                    By accessing or using Safe PDF Editor (<strong>pdfeditor.safepdfdesk.com</strong>),
+                    you agree to these Terms of Use. If you do not agree with any part of these
+                    terms, please discontinue use of the service.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    1. Permitted Use &amp; Ownership of Files
+                  </h4>
+                  <p>
+                    Safe PDF Editor is provided free of charge for personal, educational, and
+                    commercial document workflows. You retain full ownership, copyright, and
+                    responsibility for all PDF files, signatures, and images you process in the
+                    editor.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    2. Backups &amp; Verification of Exported PDFs
+                  </h4>
+                  <p>
+                    Because all editing and flattening happen locally on your device, you are
+                    responsible for maintaining backup copies of your original documents and
+                    inspecting exported PDFs—particularly redacted or signed files—before sharing
+                    them with third parties.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    3. Disclaimer of Warranties &amp; Limitation of Liability
+                  </h4>
+                  <p>
+                    The service is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo;
+                    basis without warranties of any kind, express or implied. To the fullest extent
+                    permitted by applicable law, SafePDFDesk shall not be liable for any indirect,
+                    incidental, or consequential damages arising from use of the tool.
+                  </p>
+                </>
+              )}
+
+              {legalModal === 'about' && (
+                <>
+                  <div>
+                    <h3 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                      About Safe PDF Editor &amp; SafePDFDesk
+                    </h3>
+                    <p className="text-xs opacity-70 mt-0.5">
+                      Browser-Native Document Tools • Built for Privacy
+                    </p>
+                  </div>
+                  <p>
+                    <strong>Safe PDF Editor</strong> was created to eliminate server uploads for
+                    everyday PDF tasks. Most online editors require uploading sensitive contracts,
+                    invoices, identification records, and tax forms to remote servers before you
+                    can edit a single line.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    How Our Architecture Works
+                  </h4>
+                  <p>
+                    Powered by client-side PDF rendering and vector generation engines, Safe PDF
+                    Editor performs page rendering, typography matching, whiteout and blackout
+                    redaction, freehand markup, electronic signatures, and final PDF flattening
+                    inside your browser tab.
+                  </p>
+                  <h4 className={`font-semibold pt-1 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
+                    Explore More Utilities
+                  </h4>
+                  <p>
+                    Safe PDF Editor is part of the{' '}
+                    <a
+                      href="https://safepdfdesk.com/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-indigo-500 font-medium underline"
+                    >
+                      SafePDFDesk
+                    </a>{' '}
+                    suite of client-side PDF utilities.
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
